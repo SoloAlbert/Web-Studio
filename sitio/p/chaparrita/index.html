@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Transmisión para Chaparrita</title>
+<meta property="og:title" content="Transmisión prioritaria para Chaparrita">
+<meta property="og:description" content="Tienes un mensaje entrante. Sube el volumen 🔊">
+<meta property="og:image" content="https://localconnect.studio/p/chaparrita/vista.png">
+<meta name="theme-color" content="#030605">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%233dff7a' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23ffd23f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Exo+2:wght@400;500;600&display=swap">
+<style>
+  :root { --verde: #3dff7a; --verde-2: #b8ffcf; --amarillo: #ffd23f; --fondo: #030605; --texto: #eafff0; --suave: rgba(234,255,240,0.62); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); overflow: hidden; font-family: "Exo 2", system-ui, sans-serif; }
+  button { font: inherit; }
+  canvas#espacio { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .velo { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(61,255,122,0.035) 0 1px, transparent 1px 4px),
+                radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.75) 100%); }
+
+  /* ---------- Marco del panel (HUD) ---------- */
+  .hud { position: fixed; inset: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); z-index: 1; pointer-events: none; }
+  .esq { position: absolute; width: 64px; height: 64px; border: 2px solid var(--verde); filter: drop-shadow(0 0 6px var(--verde)); opacity: 0.9; }
+  .esq--1 { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+  .esq--2 { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; border-color: var(--amarillo); filter: drop-shadow(0 0 6px var(--amarillo)); }
+  .esq--3 { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; border-color: var(--amarillo); filter: drop-shadow(0 0 6px var(--amarillo)); }
+  .esq--4 { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+  .regla { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; font: 600 10px "Rajdhani", sans-serif; letter-spacing: 0.2em; color: var(--verde); opacity: 0.75; white-space: nowrap; }
+  .regla b { color: var(--amarillo); }
+  .energia { position: absolute; top: 18px; left: 16px; display: flex; align-items: center; gap: 8px; font: 600 11px "Rajdhani", sans-serif; letter-spacing: 0.12em; color: var(--verde); }
+  .energia svg { width: 46px; height: 46px; }
+  .energia strong { display: block; font: 700 18px "Orbitron", sans-serif; color: var(--amarillo); letter-spacing: 0.04em; }
+  .estado { position: absolute; top: 18px; right: 16px; font: 600 10.5px/1.55 "Rajdhani", sans-serif; letter-spacing: 0.12em; color: var(--verde-2); text-align: right; padding: 6px 10px; border: 1px solid rgba(61,255,122,0.4); border-radius: 6px 0 6px 6px; background: rgba(61,255,122,0.06); }
+  .estado span { color: var(--amarillo); }
+  .lado { position: absolute; top: 34%; width: 6px; height: 120px; display: grid; gap: 5px; }
+  .lado i { display: block; background: var(--verde); opacity: 0.25; border-radius: 2px; animation: parpadeo 2.4s infinite; }
+  .lado--izq { left: 2px; } .lado--der { right: 2px; }
+  .lado i:nth-child(2n) { animation-delay: 0.6s; } .lado i:nth-child(3n) { animation-delay: 1.1s; background: var(--amarillo); }
+  @keyframes parpadeo { 50% { opacity: 0.9; } }
+  .nucleo { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 84px; height: 84px; }
+  .gira { transform-origin: 50% 50%; animation: girar 14s linear infinite; }
+  .gira--r { animation-direction: reverse; animation-duration: 9s; }
+  .gira--l { animation-duration: 26s; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  /* ---------- Pantallas ---------- */
+  .pantalla { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: calc(96px + env(safe-area-inset-top)) 30px calc(120px + env(safe-area-inset-bottom)); opacity: 0; visibility: hidden; transform: scale(1.04); transition: opacity 0.7s, transform 0.7s, visibility 0.7s; }
+  .pantalla.activa { opacity: 1; visibility: visible; transform: none; }
+  .rotulo { font: 700 12px "Orbitron", sans-serif; letter-spacing: 0.32em; color: var(--amarillo); text-transform: uppercase; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; justify-content: center; }
+  .rotulo::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--amarillo); box-shadow: 0 0 10px var(--amarillo); animation: parpadeo 1.2s infinite; opacity: 0.5; }
+
+  /* Emblema */
+  .emblema { width: min(230px, 56vw); aspect-ratio: 1; filter: drop-shadow(0 0 18px rgba(61,255,122,0.55)); }
+
+  /* Inicio */
+  .para { font: 900 clamp(1.9rem, 8.8vw, 3.8rem) "Orbitron", sans-serif; letter-spacing: 0.05em; margin: 18px 0 4px;
+    background: linear-gradient(180deg, #ffffff, var(--verde-2) 45%, var(--verde)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(61,255,122,0.6)); }
+  .nota { color: var(--suave); font-size: 0.95rem; margin: 6px 0 30px; }
+  .boton { border: 0; cursor: pointer; border-radius: 6px; padding: 16px 30px; font: 700 15px "Orbitron", sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #061108;
+    background: linear-gradient(135deg, var(--amarillo), var(--verde)); box-shadow: 0 0 24px rgba(61,255,122,0.45), inset 0 0 0 1px rgba(255,255,255,0.4); transition: transform 0.25s, box-shadow 0.25s; }
+  .boton:active { transform: scale(0.97); }
+  .boton--borde { background: rgba(3,6,5,0.6); color: var(--verde-2); box-shadow: inset 0 0 0 1.5px rgba(61,255,122,0.65); }
+  .boton[disabled] { opacity: 0.35; filter: grayscale(0.6); }
+
+  /* Mensajes */
+  .progreso { position: fixed; top: calc(112px + env(safe-area-inset-top)); left: 34px; right: 34px; display: flex; gap: 6px; z-index: 3; }
+  .progreso[hidden] { display: none; }
+  .progreso i { flex: 1; height: 3px; border-radius: 3px; background: rgba(234,255,240,0.18); overflow: hidden; }
+  .progreso i b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--verde), var(--amarillo)); box-shadow: 0 0 8px var(--amarillo); transition: width 0.4s; }
+  #texto { font-size: clamp(1.35rem, 5.6vw, 1.9rem); line-height: 1.5; font-weight: 500; max-width: 34rem; min-height: 9em; text-shadow: 0 0 18px rgba(61,255,122,0.35); }
+  #texto .cursor { display: inline-block; width: 0.5em; height: 1.05em; vertical-align: -0.15em; background: var(--verde); margin-left: 3px; animation: parpadeo 0.8s infinite; }
+  .firma { font: 700 14px "Orbitron", sans-serif; letter-spacing: 0.3em; color: var(--amarillo); margin-top: 10px; min-height: 1.4em; }
+  .tocar { position: fixed; bottom: calc(112px + env(safe-area-inset-bottom)); left: 0; right: 0; font: 600 13px "Rajdhani", sans-serif; letter-spacing: 0.3em; color: var(--verde-2); opacity: 0.85; animation: parpadeo 1.8s infinite; }
+
+  /* Pregunta */
+  .pregunta .emblema { width: min(170px, 42vw); margin-bottom: 18px; }
+  .pre { font: 700 clamp(1rem, 4.6vw, 1.3rem) "Orbitron", sans-serif; letter-spacing: 0.24em; margin: 0; }
+  .titulo-1 { font: 900 clamp(2.6rem, 13vw, 4.4rem) "Orbitron", sans-serif; letter-spacing: 0.04em; line-height: 1; margin: 10px 0 0;
+    background: linear-gradient(180deg, #ffffff 10%, #b9c3bd 55%, #6f7a74 60%, #e9efe9 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .titulo-2 { font: 900 clamp(2.4rem, 12.5vw, 4.2rem) "Orbitron", sans-serif; letter-spacing: 0.03em; line-height: 1.05; margin: 2px 0 8px;
+    background: linear-gradient(180deg, #fff6c2, var(--amarillo) 45%, var(--verde) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(255,210,63,0.55)); }
+  .botones { display: flex; gap: 18px; align-items: center; justify-content: center; margin-top: 30px; min-height: 64px; }
+  #si { font-size: 17px; padding: 18px 34px; transition: transform 0.35s cubic-bezier(.3,1.6,.5,1); }
+  #no { touch-action: none; user-select: none; -webkit-user-select: none; padding: 14px 22px; font-size: 13px; transition: left 0.28s ease, top 0.28s ease, transform 0.28s; z-index: 6; }
+  #no.suelto { position: fixed; }
+  .funcion { color: var(--suave); font-size: 0.95rem; margin-top: 26px; }
+  .funcion b { color: var(--texto); }
+
+  /* Fecha */
+  .chips { display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 12px; max-width: 100%; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  #dias { max-width: min(100%, 760px); }
+  .chips { flex-shrink: 0; }
+  #p-fecha { overflow-y: auto; justify-content: safe center; }
+  .chip { flex: none; scroll-snap-align: start; cursor: pointer; border: 1.5px solid rgba(61,255,122,0.45); background: rgba(3,12,7,0.7); color: var(--texto); border-radius: 10px; padding: 10px 14px; min-width: 70px; text-align: center; font: 600 14px "Rajdhani", sans-serif; letter-spacing: 0.06em; transition: 0.2s; }
+  .chip b { display: block; font: 700 22px "Orbitron", sans-serif; margin: 2px 0; }
+  .chip small { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--suave); }
+  .chip.elegido { background: linear-gradient(135deg, var(--amarillo), var(--verde)); color: #061108; border-color: transparent; box-shadow: 0 0 18px rgba(61,255,122,0.5); }
+  .chip.elegido small { color: #0b2a14; }
+  .subt { font: 700 12px "Orbitron", sans-serif; letter-spacing: 0.28em; color: var(--verde-2); margin: 22px 0 8px; }
+  .h2 { font: 700 clamp(1.5rem, 6.4vw, 2.1rem) "Orbitron", sans-serif; letter-spacing: 0.04em; margin: 0 0 6px; }
+
+  /* Final */
+  .boleto { position: relative; width: min(330px, 86vw); border-radius: 14px; padding: 18px 20px 16px; text-align: left; margin-bottom: 16px;
+    background: linear-gradient(135deg, rgba(61,255,122,0.18), rgba(255,210,63,0.12)), rgba(3,10,6,0.85); border: 1px solid rgba(61,255,122,0.55); box-shadow: 0 0 30px rgba(61,255,122,0.25); transform: rotate(-2deg); }
+  .boleto::before, .boleto::after { content: ""; position: absolute; top: 58%; width: 22px; height: 22px; border-radius: 50%; background: var(--fondo); border: 1px solid rgba(61,255,122,0.55); }
+  .boleto::before { left: -12px; } .boleto::after { right: -12px; }
+  .boleto small { font: 600 10px "Rajdhani", sans-serif; letter-spacing: 0.3em; color: var(--amarillo); }
+  .boleto h3 { margin: 4px 0 2px; font: 900 22px "Orbitron", sans-serif; letter-spacing: 0.04em; }
+  .boleto p { margin: 0; color: var(--suave); font-size: 0.92rem; }
+  .boleto .linea { border-top: 1.5px dashed rgba(61,255,122,0.45); margin: 14px 0 10px; }
+  .boleto .datos { display: flex; justify-content: space-between; font: 700 14px "Orbitron", sans-serif; color: var(--verde-2); letter-spacing: 0.06em; }
+  .si-dijo { font-size: 1.15rem; margin: 6px 0 14px; }
+  .si-dijo b { color: var(--amarillo); }
+  .cuenta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(340px, 88vw); }
+  .cuenta div { border: 1px solid rgba(61,255,122,0.4); border-radius: 10px; padding: 8px 0 6px; background: rgba(3,12,7,0.7); }
+  .cuenta b { display: block; font: 700 24px "Orbitron", sans-serif; }
+  .cuenta span { font: 600 10px "Rajdhani", sans-serif; letter-spacing: 0.2em; color: var(--suave); text-transform: uppercase; }
+  .acciones { display: grid; gap: 10px; width: min(340px, 88vw); margin-top: 18px; }
+  .acciones .boton { width: 100%; font-size: 13px; padding: 15px 10px; }
+  .pantalla--final { justify-content: flex-start; overflow-y: auto; padding-top: calc(122px + env(safe-area-inset-top)); }
+
+  /* Arranque del visor */
+  .arranque { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(2,6,4,0.55); }
+  .arranque.on { display: flex; }
+  .mira { position: relative; width: min(260px, 64vw); aspect-ratio: 1; }
+  .mira svg { width: 100%; height: 100%; filter: drop-shadow(0 0 10px rgba(61,255,122,0.7)); }
+  .mira .barrido { position: absolute; left: 8%; right: 8%; height: 2px; top: 10%; background: linear-gradient(90deg, transparent, var(--amarillo), transparent); box-shadow: 0 0 12px var(--amarillo); animation: barrer 1.1s ease-in-out infinite alternate; }
+  @keyframes barrer { to { top: 88%; } }
+  .lineas { margin-top: 22px; min-height: 8.5em; font: 600 13px/1.7 "Rajdhani", sans-serif; letter-spacing: 0.2em; color: var(--verde-2); text-align: left; width: min(300px, 80vw); }
+  .lineas b { color: var(--amarillo); font-weight: 700; }
+  /* Fijación de objetivo en la pregunta */
+  .fija { position: relative; display: inline-block; }
+  .fija::before, .fija::after { content: ""; position: absolute; inset: -14px; border: 2px solid var(--amarillo); clip-path: polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%); animation: fijar 1.6s ease-out both; filter: drop-shadow(0 0 6px var(--amarillo)); }
+  .fija::after { inset: -26px; border-color: var(--verde); border-width: 1px; opacity: 0.6; animation-duration: 2.2s; }
+  @keyframes fijar { 0% { transform: scale(1.8) rotate(45deg); opacity: 0; } 60% { transform: scale(0.95); opacity: 1; } 100% { transform: none; } }
+  .fija-txt { position: absolute; left: calc(100% + 4px); top: -6px; font: 700 9.5px/1.5 "Rajdhani", sans-serif; letter-spacing: 0.18em; color: var(--amarillo); text-align: left; white-space: nowrap; animation: aparecer 0.4s 1.2s both; }
+  .fija-txt span { color: var(--verde-2); display: block; }
+  @keyframes aparecer { from { opacity: 0; transform: translateX(-6px); } }
+  #sonido { position: fixed; z-index: 7; bottom: calc(28px + env(safe-area-inset-bottom)); right: 26px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(61,255,122,0.5); background: rgba(3,10,6,0.75); color: var(--amarillo); cursor: pointer; display: none; place-items: center; font-size: 17px; }
+  #sonido.visible { display: grid; }
+  .destello { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(circle, rgba(255,240,170,0.9), rgba(61,255,122,0.5) 40%, transparent 70%); opacity: 0; }
+  .destello.go { animation: destello 0.9s ease-out; }
+  @keyframes destello { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+  @media (min-width: 700px) { .hud { inset: 18px; } }
+  @media (prefers-reduced-motion: reduce) { .gira, .lado i { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="espacio"></canvas>
+<div class="velo"></div>
+
+<!-- Marco del panel -->
+<div class="hud" aria-hidden="true">
+  <i class="esq esq--1"></i><i class="esq esq--2"></i><i class="esq esq--3"></i><i class="esq esq--4"></i>
+  <div class="regla">SECTOR <b>7</b> · ÓRBITA · <b>◆</b> · ENLACE · CINE</div>
+  <div class="energia">
+    <svg viewBox="0 0 50 50"><g class="gira"><circle cx="25" cy="25" r="21" fill="none" stroke="#3dff7a" stroke-width="2" stroke-dasharray="6 4"/></g><g class="gira gira--r"><circle cx="25" cy="25" r="14" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="20 8"/></g><circle cx="25" cy="25" r="6" fill="#ffd23f"/></svg>
+    <div>ENERGÍA<strong>100%</strong></div>
+  </div>
+  <div class="estado">ENLACE <span>ESTABLE</span><br>SEÑAL <span>98%</span><br>DESTINO <span id="destino">CHAPARRITA</span></div>
+  <div class="lado lado--izq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="lado lado--der"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <svg class="nucleo" viewBox="0 0 100 100">
+    <defs><radialGradient id="nuc"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.45" stop-color="#ffd23f"/><stop offset="1" stop-color="#3dff7a" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="30" fill="url(#nuc)"/>
+    <g class="gira"><circle cx="50" cy="50" r="44" fill="none" stroke="#3dff7a" stroke-width="2.5" stroke-dasharray="10 6"/></g>
+    <g class="gira gira--r"><circle cx="50" cy="50" r="35" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="3 5"/></g>
+    <circle cx="50" cy="50" r="12" fill="#fffbe0"/>
+  </svg>
+</div>
+
+<!-- Emblema reutilizable -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="em-nucleo"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#fff3b0"/><stop offset="0.7" stop-color="#ffd23f"/><stop offset="1" stop-color="#3dff7a" stop-opacity="0"/></radialGradient>
+    <path id="em-arco" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0"/>
+    <symbol id="emblema" viewBox="0 0 200 200">
+      <g class="gira gira--l"><circle cx="100" cy="100" r="94" fill="none" stroke="#3dff7a" stroke-width="1" stroke-dasharray="2 6" opacity="0.8"/></g>
+      <g class="gira"><circle cx="100" cy="100" r="84" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="40 10 4 10"/></g>
+      <g class="gira gira--r"><text font-family="Orbitron, sans-serif" font-size="11" font-weight="700" letter-spacing="5" fill="#b8ffcf"><textPath href="#em-arco" id="em-texto">MISIÓN · PRIORITARIA · CHAPARRITA · </textPath></text></g>
+      <circle cx="100" cy="100" r="58" fill="#04110a" stroke="#3dff7a" stroke-width="2"/>
+      <g class="gira gira--r"><polygon points="100,52 142,76 142,124 100,148 58,124 58,76" fill="none" stroke="#ffd23f" stroke-width="2" opacity="0.85"/></g>
+      <g id="bobinas" fill="#ffd23f" opacity="0.9"></g>
+      <circle cx="100" cy="100" r="40" fill="url(#em-nucleo)"/>
+      <circle cx="100" cy="100" r="14" fill="#ffffff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<button id="sonido" aria-label="Silenciar">🔊</button>
+<div class="destello" id="destello"></div>
+<div class="progreso" id="progreso" hidden></div>
+<div class="arranque" id="arranque" aria-hidden="true">
+  <div class="mira">
+    <svg viewBox="0 0 200 200">
+      <g class="gira"><circle cx="100" cy="100" r="92" fill="none" stroke="#3dff7a" stroke-width="1.5" stroke-dasharray="30 12 4 12"/></g>
+      <g class="gira gira--r"><circle cx="100" cy="100" r="74" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="6 8"/></g>
+      <path d="M100 8v28M100 164v28M8 100h28M164 100h28" stroke="#ffd23f" stroke-width="2.5"/>
+      <circle cx="100" cy="100" r="42" fill="none" stroke="#b8ffcf" stroke-width="1"/>
+      <circle cx="100" cy="100" r="4" fill="#ffd23f"/>
+    </svg>
+    <div class="barrido"></div>
+  </div>
+  <div class="lineas" id="lineas"></div>
+</div>
+
+<!-- 1. Inicio -->
+<section class="pantalla activa" id="p-inicio">
+  <svg class="emblema"><use href="#emblema"/></svg>
+  <p class="rotulo" style="margin-top:26px">Transmisión cifrada</p>
+  <div class="para" id="para">CHAPARRITA</div>
+  <p class="nota">Sube el volumen 🔊 y prepárate.</p>
+  <button class="boton" id="empezar">Recibir transmisión</button>
+</section>
+
+<!-- 2. Mensajes -->
+<section class="pantalla" id="p-mensaje">
+  <p class="rotulo" id="rotulo-msj">Transmisión entrante</p>
+  <div id="texto"></div>
+  <div class="firma" id="firma"></div>
+  <div class="tocar">TOCA PARA CONTINUAR ›</div>
+</section>
+
+<!-- 3. Pregunta -->
+<section class="pantalla pregunta" id="p-pregunta">
+  <div class="fija"><svg class="emblema" style="margin:0"><use href="#emblema"/></svg><div class="fija-txt">OBJETIVO<span id="fija-nombre">CHAPARRITA</span>ESTADO<span>FIJADO ✓</span></div></div>
+  <div style="height:22px"></div>
+  <p class="pre">¿QUIERES IR A VER</p>
+  <div class="titulo-1">AVENGERS</div>
+  <div class="titulo-2">DOOMSDAY</div>
+  <p class="pre">CONMIGO?</p>
+  <div class="botones">
+    <button class="boton" id="si">Sí, quiero 🍿</button>
+    <button class="boton boton--borde" id="no">No</button>
+  </div>
+  <p class="funcion">Estreno: <b id="estreno-txt"></b></p>
+</section>
+
+<!-- 4. Fecha -->
+<section class="pantalla" id="p-fecha">
+  <p class="rotulo">Misión aceptada</p>
+  <h2 class="h2">Elige el día de la función</h2>
+  <p class="nota" style="margin:0 0 8px">Tú decides, yo me encargo de todo lo demás.</p>
+  <div class="chips" id="dias"></div>
+  <button class="boton" id="confirmar" style="margin-top:26px" disabled>Confirmar misión</button>
+</section>
+
+<!-- 5. Final -->
+<section class="pantalla pantalla--final" id="p-final">
+  <div class="boleto">
+    <small>BOLETO · FUNCIÓN ESPECIAL</small>
+    <h3>AVENGERS: DOOMSDAY</h3>
+    <p id="boleto-quien">Chaparrita + 1</p>
+    <div class="linea"></div>
+    <div class="datos"><span id="boleto-dia">—</span><span>ADMITE 2</span></div>
+  </div>
+  <p class="si-dijo" id="si-dijo"><b>¡Misión confirmada!</b> Prepárate para la función.</p>
+  <p class="subt" style="margin:0 0 8px">FALTAN PARA LA FUNCIÓN</p>
+  <div class="cuenta">
+    <div><b id="c-d">00</b><span>días</span></div>
+    <div><b id="c-h">00</b><span>horas</span></div>
+    <div><b id="c-m">00</b><span>min</span></div>
+    <div><b id="c-s">00</b><span>seg</span></div>
+  </div>
+  <div class="acciones">
+    <a class="boton" id="avisar" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💬 Avisarle que sí</a>
+    <button class="boton boton--borde" id="otra-vez">Ver la invitación otra vez</button>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   DATOS DE LA INVITACIÓN — cambia solo esto
+   ===================================================================== */
+const C = {
+  para: "Chaparrita",
+  de: "Albert",                 // firma del héroe
+  whatsapp: "525544492118",     // a dónde le llega su respuesta (52 + 10 dígitos)
+  pelicula: "Avengers: Doomsday",
+  estreno: "2026-12-17",        // primer día que ella puede elegir
+  ultimoDia: "2027-01-10",      // último día que puede elegir
+  mensajes: [
+    "Chaparrita… ¿me escuchas? Esta es una transmisión prioritaria.",
+    "Detectamos una amenaza a escala multiversal. Los héroes más poderosos se están reuniendo… y yo necesito a mi compañera de misión.",
+    "Revisé millones de futuros posibles. En el mejor de todos, tú y yo estamos en la sala, con palomitas, viendo cómo el universo se defiende.",
+    "Así que solo tengo una pregunta para ti…",
+  ],
+  // Opcional: si grabas tu voz, pon aquí los archivos (uno por mensaje), ej. ["voz1.mp3", ...]
+  audios: [],                   // cuando estén: ["voz1.mp3", "voz2.mp3", "voz3.mp3", "voz4.mp3"]
+  efectoCasco: true,            // le da a tu audio sonido de voz dentro del casco
+};
+
+/* ---------- Utilidades ---------- */
+const $ = (s) => document.querySelector(s);
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const DIAS_L = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const aFecha = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const dos = (n) => String(n).padStart(2, "0");
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const CLAVE = "inv-" + C.para.toLowerCase();
+
+$("#para").textContent = C.para.toUpperCase();
+$("#fija-nombre").textContent = C.para.toUpperCase();
+$("#bobinas").innerHTML = Array.from({ length: 12 }, (_, i) => `<rect x="96" y="46" width="8" height="12" rx="1.5" transform="rotate(${i * 30} 100 100)"/>`).join("");
+$("#destino").textContent = C.para.toUpperCase();
+$("#em-texto").textContent = `MISIÓN · PRIORITARIA · ${C.para.toUpperCase()} · `;
+const est = aFecha(C.estreno);
+$("#estreno-txt").textContent = `${DIAS[est.getDay()]} ${est.getDate()} ${MESES[est.getMonth()]}`;
+$("#rotulo-msj").textContent = C.de ? `Transmisión entrante · ${C.de}` : "Transmisión entrante";
+
+/* ---------- Espacio: estrellas en viaje ---------- */
+const lienzo = $("#espacio"), g = lienzo.getContext("2d");
+let W, H, estrellas = [], vel = 0.004, velObj = 0.004, t = 0;
+const PAL = ["#3dff7a", "#ffd23f", "#b8ffcf", "#fff3b0", "#ffffff"];
+function medir() {
+  const r = Math.min(window.devicePixelRatio || 1, 2);
+  W = lienzo.width = innerWidth * r; H = lienzo.height = innerHeight * r;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+function nueva(z) { return { x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, z: z ?? Math.random(), c: PAL[(Math.random() * PAL.length) | 0], pz: 0 }; }
+medir(); addEventListener("resize", medir);
+for (let i = 0; i < 320; i++) estrellas.push(nueva());
+const polvo = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 2.2 + 0.6, v: Math.random() * 0.0006 + 0.0002, c: Math.random() < 0.6 ? "255,210,63" : "61,255,122" }));
+function dibujar() {
+  t += 1; vel += (velObj - vel) * 0.05;
+  g.globalCompositeOperation = "source-over";
+  g.fillStyle = `rgba(3,6,5,${vel > 0.02 ? 0.28 : 0.6})`; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = "lighter";
+  // Nebulosas
+  const neb = (cx, cy, rad, col) => { const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); };
+  const m = Math.max(W, H);
+  neb(W * (0.25 + 0.08 * Math.sin(t / 400)), H * (0.3 + 0.05 * Math.cos(t / 500)), m * 0.45, "rgba(61,255,122,0.035)");
+  neb(W * (0.78 + 0.06 * Math.cos(t / 450)), H * (0.72 + 0.05 * Math.sin(t / 380)), m * 0.42, "rgba(255,210,63,0.03)");
+  // Estrellas
+  const cx = W / 2, cy = H / 2, f = Math.min(W, H) * 0.6;
+  for (const s of estrellas) {
+    s.pz = s.z; s.z -= vel;
+    if (s.z <= 0.02) { Object.assign(s, nueva(1)); s.pz = 1; continue; }
+    const x = cx + (s.x / s.z) * f, y = cy + (s.y / s.z) * f;
+    const px = cx + (s.x / s.pz) * f, py = cy + (s.y / s.pz) * f;
+    if (x < -50 || x > W + 50 || y < -50 || y > H + 50) { Object.assign(s, nueva(1)); continue; }
+    const tam = (1 - s.z) * 2.6 + 0.3;
+    g.strokeStyle = s.c; g.globalAlpha = Math.min(1, (1 - s.z) * 1.4);
+    g.lineWidth = tam; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke();
+  }
+  g.globalAlpha = 1;
+  // Polvo dorado que sube
+  for (const p of polvo) {
+    p.y -= p.v; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+    const x = p.x * W + Math.sin((t + p.r * 100) / 60) * 6, y = p.y * H;
+    const gr = g.createRadialGradient(x, y, 0, x, y, p.r * 5);
+    gr.addColorStop(0, `rgba(${p.c},0.9)`); gr.addColorStop(1, `rgba(${p.c},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, p.r * 5, 0, 7); g.fill();
+  }
+  requestAnimationFrame(dibujar);
+}
+dibujar();
+function salto() { velObj = 0.06; setTimeout(() => (velObj = 0.004), 900); }
+
+/* ---------- Sonido: ambiente, efectos y voz ---------- */
+let ac, master, sonidoOn = true, vozES = null;
+function iniciarAudio() {
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+    const filtro = ac.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = 380; filtro.Q.value = 6;
+    const amb = ac.createGain(); amb.gain.value = 0.0; amb.connect(master); filtro.connect(amb);
+    [[55, "sawtooth"], [55.4, "sawtooth"], [82.4, "triangle"], [110, "sine"]].forEach(([fr, tipo]) => { const o = ac.createOscillator(); o.type = tipo; o.frequency.value = fr; o.connect(filtro); o.start(); });
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 220; lfo.connect(lg); lg.connect(filtro.frequency); lfo.start();
+    amb.gain.linearRampToValueAtTime(0.05, ac.currentTime + 3);
+  } catch (e) {}
+}
+function bip(fr = 880, dur = 0.08, vol = 0.05) {
+  if (!ac || !sonidoOn) return;
+  const o = ac.createOscillator(), gn = ac.createGain(); o.type = "square"; o.frequency.value = fr;
+  gn.gain.setValueAtTime(vol, ac.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+  o.connect(gn); gn.connect(master); o.start(); o.stop(ac.currentTime + dur);
+}
+function zumbido() {
+  if (!ac || !sonidoOn) return;
+  const n = ac.sampleRate * 1.2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), gn = ac.createGain();
+  src.buffer = buf; bp.type = "bandpass"; bp.Q.value = 1.5;
+  bp.frequency.setValueAtTime(200, ac.currentTime); bp.frequency.exponentialRampToValueAtTime(3200, ac.currentTime + 1);
+  gn.gain.value = 0.22; src.connect(bp); bp.connect(gn); gn.connect(master); src.start();
+}
+function elegirVoz() {
+  const vs = speechSynthesis.getVoices();
+  vozES = vs.find((v) => /es[-_]MX/i.test(v.lang) && /male|hombre|jorge|juan|diego|carlos|pablo/i.test(v.name))
+       || vs.find((v) => /es[-_]MX/i.test(v.lang)) || vs.find((v) => /es[-_](US|419)/i.test(v.lang)) || vs.find((v) => /^es/i.test(v.lang)) || null;
+}
+if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+let audioActual = null;
+function hablar(i, txt) {
+  callar();
+  if (!sonidoOn) return;
+  if (C.audios[i]) {
+    audioActual = new Audio(C.audios[i]);
+    if (ac && C.efectoCasco) {   // efecto de voz dentro del casco: radio + eco metálico
+      try {
+        const src = ac.createMediaElementSource(audioActual);
+        const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160;
+        const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2400; pk.gain.value = 5; pk.Q.value = 1;
+        const comp = ac.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4;
+        const eco = ac.createDelay(); eco.delayTime.value = 0.085; const ecoG = ac.createGain(); ecoG.gain.value = 0.22;
+        const sal = ac.createGain(); sal.gain.value = 1.15;
+        src.connect(hp); hp.connect(pk); pk.connect(comp); comp.connect(sal); comp.connect(eco); eco.connect(ecoG); ecoG.connect(sal); sal.connect(master);
+      } catch (e) {}
+    }
+    audioActual.play().catch(() => {}); return;
+  }
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(txt);
+  u.lang = vozES ? vozES.lang : "es-MX"; if (vozES) u.voice = vozES;
+  u.pitch = 0.6; u.rate = 0.95; u.volume = 1;
+  speechSynthesis.speak(u);
+}
+function callar() { if (audioActual) { audioActual.pause(); audioActual = null; } if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+$("#sonido").addEventListener("click", (e) => {
+  e.stopPropagation(); sonidoOn = !sonidoOn; $("#sonido").textContent = sonidoOn ? "🔊" : "🔇";
+  if (master) master.gain.value = sonidoOn ? 0.9 : 0; if (!sonidoOn) callar();
+});
+
+/* ---------- Navegación ---------- */
+function ir(id) {
+  document.querySelectorAll(".pantalla").forEach((p) => p.classList.toggle("activa", p.id === id));
+  $("#progreso").hidden = id !== "p-mensaje";
+  salto(); zumbido();
+}
+
+/* ---------- Mensajes con efecto de escritura ---------- */
+const prog = $("#progreso");
+prog.innerHTML = C.mensajes.map(() => "<i><b></b></i>").join("");
+let iMsj = 0, escribiendo = null, completo = "";
+function mostrarMensaje(i) {
+  iMsj = i; completo = C.mensajes[i];
+  prog.querySelectorAll("b").forEach((b, k) => (b.style.width = k < i ? "100%" : k === i ? "40%" : "0"));
+  $("#firma").textContent = i === C.mensajes.length - 1 && C.de ? "— " + C.de.toUpperCase() : "";
+  const el = $("#texto"); el.innerHTML = ""; let n = 0;
+  clearInterval(escribiendo);
+  hablar(i, completo);
+  escribiendo = setInterval(() => {
+    n++; el.innerHTML = completo.slice(0, n) + '<span class="cursor"></span>';
+    if (n % 3 === 0) bip(1200 + Math.random() * 400, 0.02, 0.015);
+    if (n >= completo.length) { clearInterval(escribiendo); escribiendo = null; prog.querySelectorAll("b")[i].style.width = "100%"; }
+  }, 42);
+}
+$("#p-mensaje").addEventListener("click", () => {
+  if (escribiendo) { clearInterval(escribiendo); escribiendo = null; $("#texto").innerHTML = completo + '<span class="cursor"></span>'; prog.querySelectorAll("b")[iMsj].style.width = "100%"; return; }
+  bip(660, 0.06);
+  if (iMsj < C.mensajes.length - 1) { salto(); mostrarMensaje(iMsj + 1); }
+  else { callar(); ir("p-pregunta"); }
+});
+
+$("#empezar").addEventListener("click", () => {
+  iniciarAudio(); $("#sonido").classList.add("visible"); bip(520, 0.1);
+  arrancar(() => { ir("p-mensaje"); setTimeout(() => mostrarMensaje(0), 600); });
+});
+function arrancar(listo) {
+  const pasos = ["INICIANDO SISTEMA…", "CALIBRANDO VISOR … <b>OK</b>", "REACTOR AL 100% … <b>OK</b>", "ESCANEANDO SECTOR … <b>OK</b>", `OBJETIVO: <b>${C.para.toUpperCase()}</b>`];
+  const cont = $("#lineas"); cont.innerHTML = ""; $("#arranque").classList.add("on");
+  document.querySelectorAll(".pantalla").forEach((p) => p.classList.remove("activa"));
+  velObj = 0.02;
+  pasos.forEach((p, i) => setTimeout(() => { cont.innerHTML += "› " + p + "<br>"; bip(700 + i * 120, 0.05, 0.03); }, 250 + i * 420));
+  setTimeout(() => { $("#arranque").classList.remove("on"); velObj = 0.004; listo(); }, 250 + pasos.length * 420 + 500);
+}
+
+/* ---------- El botón "No" que huye (mouse y dedo) ---------- */
+const no = $("#no"), si = $("#si");
+const FRASES_NO = ["¿Segura?", "Nop 😏", "Ni lo intentes", "El universo dice que sí", "Opción no disponible", "Error 404: No",
+  "Casi… pero no", "Sistema bloqueado 🔒", "Intenta con el otro", "Acceso denegado", "Muy lenta 😎", "¿Y si mejor sí?",
+  "Ese botón no existe", "Recalculando…", "Sigue soñando", "Ya ríndete 💚"];
+let intentos = 0, ultimoSalto = 0;
+function huir(e) {
+  if (e && e.cancelable) e.preventDefault();
+  if (e) e.stopPropagation();
+  const ahora = Date.now();
+  if (ahora - ultimoSalto < 260) return;          // un mismo toque no cuenta doble
+  ultimoSalto = ahora;
+  intentos++; bip(300 + Math.random() * 200, 0.07, 0.04);
+  no.textContent = FRASES_NO[(intentos - 1) % FRASES_NO.length];   // da vueltas sin quedarse en una
+  const r = no.getBoundingClientRect();
+  if (!no.classList.contains("suelto")) { no.style.left = r.left + "px"; no.style.top = r.top + "px"; no.classList.add("suelto"); void no.offsetWidth; }
+  const s = si.getBoundingClientRect(), m = 22, arriba = 120, abajo = 130;
+  let x, y, k = 0;
+  do {
+    x = m + Math.random() * Math.max(0, innerWidth - r.width - m * 2);
+    y = arriba + Math.random() * Math.max(0, innerHeight - r.height - arriba - abajo);
+    k++;
+  } while (k < 40 && (Math.hypot(x - r.left, y - r.top) < 120 || (x < s.right + 14 && x + r.width > s.left - 14 && y < s.bottom + 14 && y + r.height > s.top - 14)));
+  no.style.left = x + "px"; no.style.top = y + "px";
+  no.style.transform = `rotate(${(Math.random() * 16 - 8).toFixed(1)}deg) scale(${Math.max(0.7, 1 - Math.min(intentos, 6) * 0.05)})`;
+  si.style.transform = `scale(${Math.min(1.4, 1 + intentos * 0.06)})`;
+}
+// Computadora: se va en cuanto el mouse se acerca
+no.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") huir(e); });
+// Celular: se va al tocarlo… y también si el dedo cae cerca
+const cerca = (x, y) => { const r = no.getBoundingClientRect(), d = 46; return x > r.left - d && x < r.right + d && y > r.top - d && y < r.bottom + d; };
+const enPregunta = () => $("#p-pregunta").classList.contains("activa");
+document.addEventListener("touchstart", (e) => {
+  if (!enPregunta()) return; const t = e.touches[0];
+  if (t && cerca(t.clientX, t.clientY) && !si.contains(e.target)) huir(e);
+}, { passive: false, capture: true });
+document.addEventListener("pointerdown", (e) => {
+  if (!enPregunta() || si.contains(e.target)) return;
+  if (e.target === no || cerca(e.clientX, e.clientY)) huir(e);
+}, { capture: true });
+no.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); huir(); });
+
+si.addEventListener("click", () => {
+  bip(880, 0.1); setTimeout(() => bip(1320, 0.14), 110);
+  $("#destello").classList.remove("go"); void $("#destello").offsetWidth; $("#destello").classList.add("go");
+  no.classList.remove("suelto"); no.style.cssText = ""; no.textContent = "No"; intentos = 0;
+  ir("p-fecha");
+});
+
+/* ---------- Elegir el día ---------- */
+let diaSel = null;
+(function armarDias() {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let d = aFecha(C.estreno); if (d < hoy) d = hoy;
+  const fin = aFecha(C.ultimoDia), cont = $("#dias");
+  for (; d <= fin; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button";
+    b.innerHTML = `<small>${DIAS[d.getDay()]}</small><b>${d.getDate()}</b><small>${MESES[d.getMonth()]}</small>`;
+    const fecha = new Date(d);
+    b.addEventListener("click", () => { diaSel = fecha; cont.querySelectorAll(".chip").forEach((c) => c.classList.toggle("elegido", c === b)); bip(990, 0.05); listo(); });
+    cont.appendChild(b);
+  }
+})();
+function listo() { $("#confirmar").disabled = !diaSel; }
+const cuando = () => new Date(diaSel.getFullYear(), diaSel.getMonth(), diaSel.getDate());
+$("#confirmar").addEventListener("click", () => {
+  guardar(CLAVE, { dia: diaSel.toISOString() });
+  bip(660, 0.1); setTimeout(() => bip(990, 0.1), 120); setTimeout(() => bip(1320, 0.18), 240);
+  $("#destello").classList.remove("go"); void $("#destello").offsetWidth; $("#destello").classList.add("go");
+  mostrarFinal();
+});
+
+/* ---------- Final ---------- */
+let reloj = null;
+function mostrarFinal() {
+  const f = cuando();
+  const largo = `${DIAS_L[f.getDay()]} ${f.getDate()} de ${MESES_L[f.getMonth()]}`;
+  $("#boleto-dia").textContent = `${DIAS[f.getDay()].toUpperCase()} ${f.getDate()} ${MESES[f.getMonth()].toUpperCase()}`;
+  $("#boleto-quien").textContent = C.de ? `${C.para} + ${C.de}` : `${C.para} + 1`;
+  $("#si-dijo").innerHTML = `<b>¡Misión confirmada!</b> ${C.de ? "Mándale tu respuesta a " + C.de + " 💚" : "Prepárate para la función 💚"}`;
+  const txt = `¡SÍ! 🍿💚 Acepto la misión: ir a ver ${C.pelicula} contigo el ${largo}.`;
+  const num = String(C.whatsapp || "").replace(/\D/g, "");
+  $("#avisar").href = `https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
+  $("#avisar").textContent = C.de ? `💬 Responderle a ${C.de}` : "💬 Avisarle que sí";
+  clearInterval(reloj);
+  const tic = () => {
+    let s = Math.max(0, Math.floor((f - new Date()) / 1000));
+    $("#c-d").textContent = dos(Math.floor(s / 86400)); s %= 86400;
+    $("#c-h").textContent = dos(Math.floor(s / 3600)); s %= 3600;
+    $("#c-m").textContent = dos(Math.floor(s / 60)); $("#c-s").textContent = dos(s % 60);
+  };
+  tic(); reloj = setInterval(tic, 1000);
+  ir("p-final");
+}
+$("#otra-vez").addEventListener("click", () => {
+  clearInterval(reloj); diaSel = null; intentos = 0; si.style.transform = "";
+  document.querySelectorAll(".chip").forEach((c) => c.classList.remove("elegido")); listo();
+  if (!ac) { iniciarAudio(); $("#sonido").classList.add("visible"); }
+  ir("p-mensaje"); setTimeout(() => mostrarMensaje(0), 600);
+});
+
+/* Si ya había dicho que sí, abre directo en su boleto */
+const previo = leer(CLAVE);
+if (previo && previo.dia) { diaSel = new Date(previo.dia); setTimeout(mostrarFinal, 300); }
+</script>
+</body>
+</html>
