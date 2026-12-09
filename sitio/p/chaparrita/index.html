@@ -293,8 +293,9 @@ const C = {
     "Así que solo tengo una pregunta para ti…",
   ],
   // Opcional: si grabas tu voz, pon aquí los archivos (uno por mensaje), ej. ["voz1.mp3", ...]
-  audios: [],                   // cuando estén: ["voz1.mp3", "voz2.mp3", "voz3.mp3", "voz4.mp3"]
-  efectoCasco: true,            // le da a tu audio sonido de voz dentro del casco
+  // Voz grabada: un solo archivo, y en qué segundo empieza cada mensaje (el último corre hasta el final)
+  voz: { archivo: "voz.mp3", cortes: [0, 4.05, 14.6, 26.05] },
+  efectoCasco: false,           // true = le agrega eco de casco a la voz
 };
 
 /* ---------- Utilidades ---------- */
@@ -401,32 +402,47 @@ function elegirVoz() {
        || vs.find((v) => /es[-_]MX/i.test(v.lang)) || vs.find((v) => /es[-_](US|419)/i.test(v.lang)) || vs.find((v) => /^es/i.test(v.lang)) || null;
 }
 if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
-let audioActual = null;
+/* Voz grabada: se carga una vez y se reproduce solo el pedazo de cada mensaje */
+const vozDatos = C.voz && C.voz.archivo ? fetch(C.voz.archivo).then((r) => r.arrayBuffer()).catch(() => null) : null;
+let vozBuffer = null, vozCargando = null, vozTermino = false, vozFuente = null, vozSalida = null;
+function prepararVoz() {         // se llama en el primer toque (ahí ya existe el contexto de audio)
+  if (!vozDatos || !ac || vozCargando) return vozCargando;
+  vozSalida = ac.createGain(); vozSalida.gain.value = 1.1;
+  if (C.efectoCasco) {
+    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160;
+    const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2400; pk.gain.value = 5; pk.Q.value = 1;
+    const eco = ac.createDelay(); eco.delayTime.value = 0.085; const ecoG = ac.createGain(); ecoG.gain.value = 0.22;
+    vozSalida.connect(hp); hp.connect(pk); pk.connect(master); pk.connect(eco); eco.connect(ecoG); ecoG.connect(master);
+  } else vozSalida.connect(master);
+  vozCargando = vozDatos.then((buf) => buf && new Promise((ok) => ac.decodeAudioData(buf, ok, () => ok(null))))
+    .then((b) => (vozBuffer = b)).catch(() => null).finally(() => (vozTermino = true));
+  return vozCargando;
+}
+function duracionVoz(i) {
+  if (!vozBuffer) return 0;
+  const c = C.voz.cortes; return Math.max(0, (c[i + 1] ?? vozBuffer.duration) - c[i]);
+}
+function sonarPedazo(i) {
+  if (!vozBuffer || !sonidoOn) return;
+  if (ac.state === "suspended") ac.resume();
+  vozFuente = ac.createBufferSource(); vozFuente.buffer = vozBuffer; vozFuente.connect(vozSalida);
+  vozFuente.start(0, C.voz.cortes[i], duracionVoz(i));
+}
 function hablar(i, txt) {
   callar();
   if (!sonidoOn) return;
-  if (C.audios[i]) {
-    audioActual = new Audio(C.audios[i]);
-    if (ac && C.efectoCasco) {   // efecto de voz dentro del casco: radio + eco metálico
-      try {
-        const src = ac.createMediaElementSource(audioActual);
-        const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160;
-        const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2400; pk.gain.value = 5; pk.Q.value = 1;
-        const comp = ac.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4;
-        const eco = ac.createDelay(); eco.delayTime.value = 0.085; const ecoG = ac.createGain(); ecoG.gain.value = 0.22;
-        const sal = ac.createGain(); sal.gain.value = 1.15;
-        src.connect(hp); hp.connect(pk); pk.connect(comp); comp.connect(sal); comp.connect(eco); eco.connect(ecoG); ecoG.connect(sal); sal.connect(master);
-      } catch (e) {}
-    }
-    audioActual.play().catch(() => {}); return;
-  }
+  if (vozBuffer) { sonarPedazo(i); return; }
+  if (vozCargando && !vozTermino) return;   // todavía cargando: mostrarMensaje espera a que esté lista
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(txt);
   u.lang = vozES ? vozES.lang : "es-MX"; if (vozES) u.voice = vozES;
   u.pitch = 0.6; u.rate = 0.95; u.volume = 1;
   speechSynthesis.speak(u);
 }
-function callar() { if (audioActual) { audioActual.pause(); audioActual = null; } if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+function callar() {
+  if (vozFuente) { try { vozFuente.stop(); } catch (e) {} vozFuente = null; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
 $("#sonido").addEventListener("click", (e) => {
   e.stopPropagation(); sonidoOn = !sonidoOn; $("#sonido").textContent = sonidoOn ? "🔊" : "🔇";
   if (master) master.gain.value = sonidoOn ? 0.9 : 0; if (!sonidoOn) callar();
@@ -450,11 +466,13 @@ function mostrarMensaje(i) {
   const el = $("#texto"); el.innerHTML = ""; let n = 0;
   clearInterval(escribiendo);
   hablar(i, completo);
+  const dur = sonidoOn ? duracionVoz(i) : 0;
+  const paso = dur ? Math.max(18, Math.min(90, (dur * 1000 * 0.9) / completo.length)) : 42;
   escribiendo = setInterval(() => {
     n++; el.innerHTML = completo.slice(0, n) + '<span class="cursor"></span>';
     if (n % 3 === 0) bip(1200 + Math.random() * 400, 0.02, 0.015);
     if (n >= completo.length) { clearInterval(escribiendo); escribiendo = null; prog.querySelectorAll("b")[i].style.width = "100%"; }
-  }, 42);
+  }, paso);
 }
 $("#p-mensaje").addEventListener("click", () => {
   if (escribiendo) { clearInterval(escribiendo); escribiendo = null; $("#texto").innerHTML = completo + '<span class="cursor"></span>'; prog.querySelectorAll("b")[iMsj].style.width = "100%"; return; }
@@ -464,8 +482,9 @@ $("#p-mensaje").addEventListener("click", () => {
 });
 
 $("#empezar").addEventListener("click", () => {
-  iniciarAudio(); $("#sonido").classList.add("visible"); bip(520, 0.1);
-  arrancar(() => { ir("p-mensaje"); setTimeout(() => mostrarMensaje(0), 600); });
+  iniciarAudio(); prepararVoz(); $("#sonido").classList.add("visible"); bip(520, 0.1);
+  const lista = Promise.race([prepararVoz() || Promise.resolve(), new Promise((r) => setTimeout(r, 4000))]);
+  arrancar(() => { ir("p-mensaje"); lista.then(() => setTimeout(() => mostrarMensaje(0), 600)); });
 });
 function arrancar(listo) {
   const pasos = ["INICIANDO SISTEMA…", "CALIBRANDO VISOR … <b>OK</b>", "REACTOR AL 100% … <b>OK</b>", "ESCANEANDO SECTOR … <b>OK</b>", `OBJETIVO: <b>${C.para.toUpperCase()}</b>`];
@@ -573,7 +592,7 @@ function mostrarFinal() {
 $("#otra-vez").addEventListener("click", () => {
   clearInterval(reloj); diaSel = null; intentos = 0; si.style.transform = "";
   document.querySelectorAll(".chip").forEach((c) => c.classList.remove("elegido")); listo();
-  if (!ac) { iniciarAudio(); $("#sonido").classList.add("visible"); }
+  if (!ac) { iniciarAudio(); prepararVoz(); $("#sonido").classList.add("visible"); }
   ir("p-mensaje"); setTimeout(() => mostrarMensaje(0), 600);
 });
 
