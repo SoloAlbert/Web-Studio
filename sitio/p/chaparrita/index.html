@@ -16,6 +16,7 @@
 <style>
   :root { --verde: #3dff7a; --verde-2: #b8ffcf; --amarillo: #ffd23f; --fondo: #030605; --texto: #eafff0; --suave: rgba(234,255,240,0.62); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); overflow: hidden; font-family: "Exo 2", system-ui, sans-serif; }
   button { font: inherit; }
   canvas#espacio { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
@@ -86,7 +87,10 @@
   .titulo-2 { font: 900 clamp(2.4rem, 12.5vw, 4.2rem) "Orbitron", sans-serif; letter-spacing: 0.03em; line-height: 1.05; margin: 2px 0 8px;
     background: linear-gradient(180deg, #fff6c2, var(--amarillo) 45%, var(--verde) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(255,210,63,0.55)); }
   .botones { display: flex; gap: 18px; align-items: center; justify-content: center; margin-top: 30px; min-height: 64px; }
-  #si { font-size: 17px; padding: 18px 34px; transition: transform 0.35s cubic-bezier(.3,1.6,.5,1); }
+  .dedos { font-size: 2rem; margin-top: 6px; animation: dedos 1.6s ease-in-out infinite; }
+  @keyframes dedos { 50% { transform: scale(1.12); } }
+  .botones { flex-direction: column; gap: 14px; margin-top: 22px; }
+  #si { font-size: 15px; letter-spacing: 0.08em; padding: 18px 26px; max-width: 92vw; transition: transform 0.35s cubic-bezier(.3,1.6,.5,1); }
   #no { touch-action: none; user-select: none; -webkit-user-select: none; padding: 14px 22px; font-size: 13px; transition: left 0.28s ease, top 0.28s ease, transform 0.28s; z-index: 6; }
   #no.suelto { position: fixed; }
   .funcion { color: var(--suave); font-size: 0.95rem; margin-top: 26px; }
@@ -124,6 +128,20 @@
   .cuenta span { font: 600 10px "Rajdhani", sans-serif; letter-spacing: 0.2em; color: var(--suave); text-transform: uppercase; }
   .acciones { display: grid; gap: 10px; width: min(340px, 88vw); margin-top: 18px; }
   .acciones .boton { width: 100%; font-size: 13px; padding: 15px 10px; }
+  .acciones .boton { letter-spacing: 0.06em; line-height: 1.35; }
+  /* Las pantallas nunca se meten debajo del panel de arriba: si no cabe, se desplaza */
+  .pantalla { justify-content: safe center; overflow-y: auto; padding-top: calc(118px + env(safe-area-inset-top)); }
+  @media (max-height: 760px) {
+    .pantalla { padding-top: calc(112px + env(safe-area-inset-top)); padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+    .emblema { width: min(190px, 48vw); }
+    .pregunta .emblema { width: min(118px, 30vw); }
+    .titulo-1 { font-size: clamp(2.1rem, 11vw, 3.4rem); } .titulo-2 { font-size: clamp(2rem, 10.6vw, 3.2rem); }
+    .pre { font-size: clamp(0.9rem, 4.2vw, 1.1rem); } .dedos { font-size: 1.6rem; margin-top: 2px; }
+    .botones { margin-top: 14px; }
+    .boleto { padding: 14px 18px 12px; margin-bottom: 10px; } .boleto h3 { font-size: 19px; }
+    .si-dijo { margin: 2px 0 10px; font-size: 1.05rem; } .cuenta b { font-size: 20px; } .acciones { margin-top: 12px; }
+    .nucleo { width: 64px; height: 64px; }
+  }
   .pantalla--final { justify-content: flex-start; overflow-y: auto; padding-top: calc(122px + env(safe-area-inset-top)); }
 
   /* Arranque del visor */
@@ -235,12 +253,12 @@
   <p class="pre">¿QUIERES IR A VER</p>
   <div class="titulo-1">AVENGERS</div>
   <div class="titulo-2">DOOMSDAY</div>
-  <p class="pre">CONMIGO?</p>
+  <p class="pre">CONMIGO, CHAPARRITA?</p>
+  <div class="dedos">👉🏽👈🏽</div>
   <div class="botones">
-    <button class="boton" id="si">Sí, quiero 🍿</button>
+    <button class="boton" id="si">¡Súper sí, grandote! 🍿</button>
     <button class="boton boton--borde" id="no">No</button>
   </div>
-  <p class="funcion">Estreno: <b id="estreno-txt"></b></p>
 </section>
 
 <!-- 4. Fecha -->
@@ -261,7 +279,7 @@
     <div class="linea"></div>
     <div class="datos"><span id="boleto-dia">—</span><span>ADMITE 2</span></div>
   </div>
-  <p class="si-dijo" id="si-dijo"><b>¡Misión confirmada!</b> Prepárate para la función.</p>
+  <p class="si-dijo" id="si-dijo"><b>¡Misión en curso!</b> Albert va a estar ¡Súper! ¡Mega! ¡Feliz! 💚</p>
   <p class="subt" style="margin:0 0 8px">FALTAN PARA LA FUNCIÓN</p>
   <div class="cuenta">
     <div><b id="c-d">00</b><span>días</span></div>
@@ -270,8 +288,8 @@
     <div><b id="c-s">00</b><span>seg</span></div>
   </div>
   <div class="acciones">
-    <a class="boton" id="avisar" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💬 Avisarle que sí</a>
-    <button class="boton boton--borde" id="otra-vez">Ver la invitación otra vez</button>
+    <a class="boton" id="avisar" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💬 Envía mensajito para emocionarlo</a>
+    <button class="boton boton--borde" id="otra-vez">🔁 Repetir porque quedó mona la invi</button>
   </div>
 </section>
 
@@ -316,7 +334,6 @@ $("#bobinas").innerHTML = Array.from({ length: 12 }, (_, i) => `<rect x="96" y="
 $("#destino").textContent = C.para.toUpperCase();
 $("#em-texto").textContent = `MISIÓN · PRIORITARIA · ${C.para.toUpperCase()} · `;
 const est = aFecha(C.estreno);
-$("#estreno-txt").textContent = `${DIAS[est.getDay()]} ${est.getDate()} ${MESES[est.getMonth()]}`;
 $("#rotulo-msj").textContent = C.de ? `Transmisión entrante · ${C.de}` : "Transmisión entrante";
 
 /* ---------- Espacio: estrellas en viaje ---------- */
@@ -520,7 +537,7 @@ function huir(e) {
   } while (k < 40 && (Math.hypot(x - r.left, y - r.top) < 120 || (x < s.right + 14 && x + r.width > s.left - 14 && y < s.bottom + 14 && y + r.height > s.top - 14)));
   no.style.left = x + "px"; no.style.top = y + "px";
   no.style.transform = `rotate(${(Math.random() * 16 - 8).toFixed(1)}deg) scale(${Math.max(0.7, 1 - Math.min(intentos, 6) * 0.05)})`;
-  si.style.transform = `scale(${Math.min(1.4, 1 + intentos * 0.06)})`;
+  si.style.transform = `scale(${Math.min(1.15, 1 + intentos * 0.03)})`;
 }
 // Computadora: se va en cuanto el mouse se acerca
 no.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") huir(e); });
@@ -574,11 +591,11 @@ function mostrarFinal() {
   const largo = `${DIAS_L[f.getDay()]} ${f.getDate()} de ${MESES_L[f.getMonth()]}`;
   $("#boleto-dia").textContent = `${DIAS[f.getDay()].toUpperCase()} ${f.getDate()} ${MESES[f.getMonth()].toUpperCase()}`;
   $("#boleto-quien").textContent = C.de ? `${C.para} + ${C.de}` : `${C.para} + 1`;
-  $("#si-dijo").innerHTML = `<b>¡Misión confirmada!</b> ${C.de ? "Mándale tu respuesta a " + C.de + " 💚" : "Prepárate para la función 💚"}`;
+  $("#si-dijo").innerHTML = `<b>¡Misión en curso!</b><br>${C.de || "Tu héroe"} va a estar ¡Súper! ¡Mega! ¡Feliz! 💚`;
   const txt = `¡SÍ! 🍿💚 Acepto la misión: ir a ver ${C.pelicula} contigo el ${largo}.`;
   const num = String(C.whatsapp || "").replace(/\D/g, "");
   $("#avisar").href = `https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
-  $("#avisar").textContent = C.de ? `💬 Responderle a ${C.de}` : "💬 Avisarle que sí";
+  $("#avisar").textContent = "💬 Envía mensajito para emocionarlo";
   clearInterval(reloj);
   const tic = () => {
     let s = Math.max(0, Math.floor((f - new Date()) / 1000));
@@ -590,6 +607,7 @@ function mostrarFinal() {
   ir("p-final");
 }
 $("#otra-vez").addEventListener("click", () => {
+  try { localStorage.removeItem(CLAVE); } catch (e) {}   // al repetir se borra su elección: vuelve a decidir
   clearInterval(reloj); diaSel = null; intentos = 0; si.style.transform = "";
   document.querySelectorAll(".chip").forEach((c) => c.classList.remove("elegido")); listo();
   if (!ac) { iniciarAudio(); prepararVoz(); $("#sonido").classList.add("visible"); }
