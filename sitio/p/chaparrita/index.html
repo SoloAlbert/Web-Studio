@@ -87,7 +87,7 @@
   .titulo-2 { font: 900 clamp(2.4rem, 12.5vw, 4.2rem) "Orbitron", sans-serif; letter-spacing: 0.03em; line-height: 1.05; margin: 2px 0 8px;
     background: linear-gradient(180deg, #fff6c2, var(--amarillo) 45%, var(--verde) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(255,210,63,0.55)); }
   .botones { display: flex; gap: 18px; align-items: center; justify-content: center; margin-top: 30px; min-height: 64px; }
-  .dedos { font-size: 2rem; margin-top: 6px; animation: dedos 1.6s ease-in-out infinite; }
+  .dedos { font-size: 2rem; margin: 6px 0 14px; line-height: 1; animation: dedos 1.6s ease-in-out infinite; }
   @keyframes dedos { 50% { transform: scale(1.12); } }
   .botones { flex-direction: column; gap: 14px; margin-top: 22px; }
   #si { font-size: 15px; letter-spacing: 0.08em; padding: 18px 26px; max-width: 92vw; transition: transform 0.35s cubic-bezier(.3,1.6,.5,1); }
@@ -131,12 +131,15 @@
   .acciones .boton { letter-spacing: 0.06em; line-height: 1.35; }
   /* Las pantallas nunca se meten debajo del panel de arriba: si no cabe, se desplaza */
   .pantalla { justify-content: safe center; overflow-y: auto; padding-top: calc(118px + env(safe-area-inset-top)); }
+  .pantalla > * { flex-shrink: 0; }   /* nada se aplasta ni se encima */
   @media (max-height: 760px) {
+    .fija-txt { margin: 30px 0 8px; } .pregunta .titulo-1 { margin-top: 4px; }
+    #p-pregunta { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
     .pantalla { padding-top: calc(112px + env(safe-area-inset-top)); padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
     .emblema { width: min(190px, 48vw); }
-    .pregunta .emblema { width: min(118px, 30vw); }
+    .pregunta .emblema { width: min(104px, 27vw); }
     .titulo-1 { font-size: clamp(2.1rem, 11vw, 3.4rem); } .titulo-2 { font-size: clamp(2rem, 10.6vw, 3.2rem); }
-    .pre { font-size: clamp(0.9rem, 4.2vw, 1.1rem); } .dedos { font-size: 1.6rem; margin-top: 2px; }
+    .pre { font-size: clamp(0.9rem, 4.2vw, 1.1rem); } .dedos { font-size: 1.6rem; margin: 4px 0 12px; }
     .botones { margin-top: 14px; }
     .boleto { padding: 14px 18px 12px; margin-bottom: 10px; } .boleto h3 { font-size: 19px; }
     .si-dijo { margin: 2px 0 10px; font-size: 1.05rem; } .cuenta b { font-size: 20px; } .acciones { margin-top: 12px; }
@@ -185,7 +188,7 @@
     <svg viewBox="0 0 50 50"><g class="gira"><circle cx="25" cy="25" r="21" fill="none" stroke="#3dff7a" stroke-width="2" stroke-dasharray="6 4"/></g><g class="gira gira--r"><circle cx="25" cy="25" r="14" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="20 8"/></g><circle cx="25" cy="25" r="6" fill="#ffd23f"/></svg>
     <div>ENERGÍA<strong>100%</strong></div>
   </div>
-  <div class="estado">ENLACE <span>ESTABLE</span><br>SEÑAL <span>98%</span><br>DESTINO <span id="destino">CHAPARRITA</span></div>
+  <div class="estado">ENLACE <span>EL UNIVERSO</span><br>SEÑAL <span>COINCIDIR</span><br>DESTINO <span>TU KOKORITO 🫶🏽</span></div>
   <div class="lado lado--izq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="lado lado--der"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <svg class="nucleo" viewBox="0 0 100 100">
@@ -252,7 +255,7 @@
 <!-- 3. Pregunta -->
 <section class="pantalla pregunta" id="p-pregunta">
   <div class="fija"><svg class="emblema" style="margin:0"><use href="#emblema"/></svg></div>
-  <div class="fija-txt">OBJETIVO: <span id="fija-nombre">CHAPARRITA</span> · <span>FIJADO ✓</span></div>
+  <div class="fija-txt">OBJETIVO: <span>ENAMORARLA ❤️</span> · ESTADO: <span>FLUYENDO</span></div>
   <p class="pre">¿QUIERES IR A VER</p>
   <div class="titulo-1">AVENGERS</div>
   <div class="titulo-2">DOOMSDAY</div>
@@ -332,9 +335,7 @@ const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 const CLAVE = "inv-" + C.para.toLowerCase();
 
 $("#para").textContent = C.para.toUpperCase();
-$("#fija-nombre").textContent = C.para.toUpperCase();
 $("#bobinas").innerHTML = Array.from({ length: 12 }, (_, i) => `<rect x="96" y="46" width="8" height="12" rx="1.5" transform="rotate(${i * 30} 100 100)"/>`).join("");
-$("#destino").textContent = C.para.toUpperCase();
 $("#em-texto").textContent = `MISIÓN · PRIORITARIA · ${C.para.toUpperCase()} · `;
 const est = aFecha(C.estreno);
 $("#rotulo-msj").textContent = C.de ? `Transmisión entrante · ${C.de}` : "Transmisión entrante";
