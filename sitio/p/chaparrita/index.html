@@ -183,7 +183,6 @@
 <!-- Marco del panel -->
 <div class="hud" aria-hidden="true">
   <i class="esq esq--1"></i><i class="esq esq--2"></i><i class="esq esq--3"></i><i class="esq esq--4"></i>
-  <div class="regla">SECTOR <b>7</b> · ÓRBITA · <b>◆</b> · ENLACE · CINE</div>
   <div class="energia">
     <svg viewBox="0 0 50 50"><g class="gira"><circle cx="25" cy="25" r="21" fill="none" stroke="#3dff7a" stroke-width="2" stroke-dasharray="6 4"/></g><g class="gira gira--r"><circle cx="25" cy="25" r="14" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="20 8"/></g><circle cx="25" cy="25" r="6" fill="#ffd23f"/></svg>
     <div>ENERGÍA<strong>100%</strong></div>
@@ -509,7 +508,7 @@ $("#empezar").addEventListener("click", () => {
   arrancar(() => { ir("p-mensaje"); lista.then(() => setTimeout(() => mostrarMensaje(0), 600)); });
 });
 function arrancar(listo) {
-  const pasos = ["INICIANDO SISTEMA…", "CALIBRANDO VISOR … <b>OK</b>", "REACTOR AL 100% … <b>OK</b>", "ESCANEANDO SECTOR … <b>OK</b>", `OBJETIVO: <b>${C.para.toUpperCase()}</b>`];
+  const pasos = ["INICIANDO PROPUESTA…", "CALIBRANDO IDEAS … <b>OK</b>", "INICIATIVA AL 100% … <b>OK</b>", "CREYENDO EN MI SUERTE Y TENER FE … <b>OK</b>", `OBJETIVO: <b>${C.para.toUpperCase()}</b>`];
   const cont = $("#lineas"); cont.innerHTML = ""; $("#arranque").classList.add("on");
   document.querySelectorAll(".pantalla").forEach((p) => p.classList.remove("activa"));
   velObj = 0.02;
