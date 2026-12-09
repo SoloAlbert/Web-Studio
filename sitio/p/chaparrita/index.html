@@ -158,9 +158,12 @@
   .fija::before, .fija::after { content: ""; position: absolute; inset: -14px; border: 2px solid var(--amarillo); clip-path: polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%); animation: fijar 1.6s ease-out both; filter: drop-shadow(0 0 6px var(--amarillo)); }
   .fija::after { inset: -26px; border-color: var(--verde); border-width: 1px; opacity: 0.6; animation-duration: 2.2s; }
   @keyframes fijar { 0% { transform: scale(1.8) rotate(45deg); opacity: 0; } 60% { transform: scale(0.95); opacity: 1; } 100% { transform: none; } }
-  .fija-txt { position: absolute; left: calc(100% + 4px); top: -6px; font: 700 9.5px/1.5 "Rajdhani", sans-serif; letter-spacing: 0.18em; color: var(--amarillo); text-align: left; white-space: nowrap; animation: aparecer 0.4s 1.2s both; }
-  .fija-txt span { color: var(--verde-2); display: block; }
-  @keyframes aparecer { from { opacity: 0; transform: translateX(-6px); } }
+  .fija-txt { margin: 36px 0 14px; font: 700 10.5px "Rajdhani", sans-serif; letter-spacing: 0.22em; color: var(--amarillo); white-space: nowrap; animation: aparecer 0.4s 1.2s both; }
+  .fija-txt span { color: var(--verde-2); margin: 0 2px; }
+  @keyframes aparecer { from { opacity: 0; } }
+  /* El círculo de abajo se oculta en las pantallas con botones, para que no quede debajo de ellos */
+  .nucleo { transition: opacity 0.5s; }
+  body[data-p="p-pregunta"] .nucleo, body[data-p="p-fecha"] .nucleo, body[data-p="p-final"] .nucleo { opacity: 0; }
   #sonido { position: fixed; z-index: 7; bottom: calc(28px + env(safe-area-inset-bottom)); right: 26px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(61,255,122,0.5); background: rgba(3,10,6,0.75); color: var(--amarillo); cursor: pointer; display: none; place-items: center; font-size: 17px; }
   #sonido.visible { display: grid; }
   .destello { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(circle, rgba(255,240,170,0.9), rgba(61,255,122,0.5) 40%, transparent 70%); opacity: 0; }
@@ -248,8 +251,8 @@
 
 <!-- 3. Pregunta -->
 <section class="pantalla pregunta" id="p-pregunta">
-  <div class="fija"><svg class="emblema" style="margin:0"><use href="#emblema"/></svg><div class="fija-txt">OBJETIVO<span id="fija-nombre">CHAPARRITA</span>ESTADO<span>FIJADO ✓</span></div></div>
-  <div style="height:22px"></div>
+  <div class="fija"><svg class="emblema" style="margin:0"><use href="#emblema"/></svg></div>
+  <div class="fija-txt">OBJETIVO: <span id="fija-nombre">CHAPARRITA</span> · <span>FIJADO ✓</span></div>
   <p class="pre">¿QUIERES IR A VER</p>
   <div class="titulo-1">AVENGERS</div>
   <div class="titulo-2">DOOMSDAY</div>
@@ -467,6 +470,7 @@ $("#sonido").addEventListener("click", (e) => {
 
 /* ---------- Navegación ---------- */
 function ir(id) {
+  document.body.dataset.p = id;
   document.querySelectorAll(".pantalla").forEach((p) => p.classList.toggle("activa", p.id === id));
   $("#progreso").hidden = id !== "p-mensaje";
   salto(); zumbido();
